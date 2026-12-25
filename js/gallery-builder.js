@@ -61,15 +61,17 @@ async function describePhoto(filePath) {
   };
 }
 
-export async function buildGallery({ peopleUrl, modelsUrl, token, onProgress = () => {} }) {
+// `shard` ({ index, count }) lets several pages split the list between them.
+export async function buildGallery({ peopleUrl, modelsUrl, token, shard = { index: 0, count: 1 }, onProgress = () => {} }) {
   if (!token) throw new Error('A TMDB API Read Access Token is required.');
   const lists = await (await fetch(peopleUrl)).json();
   const { bornAfter = 0, photosPerPerson = 3 } = lists._filters || {};
-  const entries = [];
+  let entries = [];
   for (const [category, names] of Object.entries(lists)) {
     if (!Array.isArray(names)) continue; // skips "_comment" and "_filters"
-    for (const name of names) entries.push({ name, category });
+    for (const name of names) entries.push({ name, category, order: entries.length });
   }
+  entries = entries.filter((e) => e.order % shard.count === shard.index);
 
   onProgress({ stage: 'models' });
   await loadModels(modelsUrl);
@@ -78,7 +80,7 @@ export async function buildGallery({ peopleUrl, modelsUrl, token, onProgress = (
   const skipped = [];
   const seen = new Set();
   for (let i = 0; i < entries.length; i++) {
-    const { name, category } = entries[i];
+    const { name, category, order } = entries[i];
     onProgress({ stage: 'faces', done: i, total: entries.length, title: name });
     try {
       const hit = await findPerson(name, token);
@@ -107,7 +109,7 @@ export async function buildGallery({ peopleUrl, modelsUrl, token, onProgress = (
       }
       if (!photos.length) { skipped.push({ title: name, reason: 'no face detected in photos' }); continue; }
 
-      people.push({ name: detail.name, category, born, page: `https://www.themoviedb.org/person/${hit.id}`, photos });
+      people.push({ order, id: hit.id, name: detail.name, category, born, page: `https://www.themoviedb.org/person/${hit.id}`, photos });
     } catch (err) {
       if (/token/i.test(err.message)) throw err;
       skipped.push({ title: name, reason: `failed: ${err.message}` });

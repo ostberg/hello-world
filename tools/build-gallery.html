@@ -36,6 +36,7 @@ async function run() {
       peopleUrl: '../data/people.json',
       modelsUrl: '../models',
       token: $('token').value.trim(),
+      shard: window.__shard, // set only by scripts/build-gallery.mjs
       onProgress(p) {
         if (p.stage === 'models') $('status').textContent = 'Loading models…';
         if (p.stage === 'faces') {
@@ -45,14 +46,15 @@ async function run() {
         window.__progress = p;
       },
     });
+    window.__gallery = structuredClone(gallery); // read by scripts/build-gallery.mjs
     $('bar').value = 1;
     $('status').textContent = `Done: ${gallery.people.length} people, ${gallery.skipped.length} skipped.`;
     $('log').hidden = false;
     $('log').textContent = gallery.skipped.map((s) => `${s.title}: ${s.reason}`).join('\n') || 'Nothing skipped.';
+    gallery.people.forEach((p) => { delete p.order; delete p.id; });
     const blob = new Blob([JSON.stringify(gallery)], { type: 'application/json' });
     $('download').href = URL.createObjectURL(blob);
     $('download').hidden = false;
-    window.__gallery = gallery; // read by scripts/build-gallery.mjs
   } catch (err) {
     $('status').textContent = `Failed: ${err.message}`;
     window.__error = err.message;
