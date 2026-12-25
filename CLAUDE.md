@@ -59,7 +59,8 @@ Static web app, no backend, no build step, no runtime npm dependencies.
 | `data/gallery.json` | **Generated.** Per person: name, category, birth year, profile page, and up to 3 photos each with image URL, face box, descriptor and (Wikipedia) credit link. |
 | `js/gallery-builder.js`, `tools/build-gallery.html` | Gallery builder; runs in any browser. |
 | `scripts/build-gallery.mjs` | Drives the builder page in headless Chromium (Playwright), optionally in parallel (`WORKERS`), and writes `data/gallery.json`. `PEOPLE=<file>` substitutes a small list for trial runs. |
-| `scripts/serve.mjs` | Dependency-free static server bound to localhost (`npm start`). |
+| `scripts/serve.mjs` | Dependency-free static server. Localhost-only by default (`npm start`); `HOST=0.0.0.0` and `PORT` in a container. Serves only an allowlist of app paths. |
+| `Dockerfile`, `.dockerignore`, `.gcloudignore`, `DEPLOY.md` | Hosting on Google Cloud Run, private behind Google sign-in. `DEPLOY.md` is written for a person or another AI agent to follow. |
 
 Matching: Euclidean distance between descriptors. A gallery person's distance
 is that of their closest photo. Same person is typically under 0.6; unrelated
@@ -108,6 +109,18 @@ people about 0.7 to 1.0.
   It is a presentation scale, not a probability. Compliments never mention
   specific features, because the model does not say which features match.
 - **TMDB attribution** is shown in the footer, as the API terms require.
+
+## Hosting (decided 2026-12-25)
+
+- The owner wants it hosted on **GCP Cloud Run, private behind Google
+  sign-in (Identity-Aware Proxy)**, reachable only by accounts they name.
+  Never deploy it publicly.
+- Deployment is to be carried out by an agent or person signed in to the
+  owner's Google Cloud (the owner plans to use Google Gemini), following
+  `DEPLOY.md`. The development agent had no GCP credentials.
+- The container reuses `scripts/serve.mjs` on `node:22-slim` rather than
+  nginx, so the exact server could be tested without Docker and nothing new
+  needs configuring.
 
 ## Security and privacy
 
@@ -158,5 +171,11 @@ Not done:
 - The repo is named `hello-world`; the original two-line README was replaced
   by the app README.
 - Development branch for the first build: `claude/determined-fermi-i1223c`.
+- The `Dockerfile` has not been built yet (no container engine was available
+  during development); the server it runs was tested directly with
+  `HOST=0.0.0.0 PORT=8090`.
+- The GitHub repo `ostberg/hello-world` is **public**. That sits awkwardly
+  with "personal use, never distributed"; moving the project to a private
+  repo has been suggested to the owner.
 - There are no automated tests in the repo; verification so far used ad hoc
   Playwright scripts with the sample images shipped in the face-api package.

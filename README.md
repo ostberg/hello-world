@@ -23,6 +23,11 @@ Any static file server works too, and the folder can be published as-is on
 GitHub Pages or similar. Opening `index.html` straight from disk does not
 work, because browsers block module scripts and `fetch` on `file://`.
 
+## Hosting
+
+See `DEPLOY.md` for running it on Google Cloud Run, private behind Google
+sign-in.
+
 ## How it works
 
 1. `vendor/face-api` + `models/` detect the largest face in the photo and turn
