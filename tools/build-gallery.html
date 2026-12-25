@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Build the doppelgänger gallery</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 42rem; margin: 3rem auto; padding: 0 1rem; }
+  progress { width: 100%; }
+  pre { background: #f3f3f3; padding: 1rem; overflow: auto; max-height: 20rem; }
+</style>
+</head>
+<body>
+<h1>Build the gallery</h1>
+<p>Reads <code>data/people.json</code>, looks each person up on TMDB, computes face descriptors
+in this browser and offers the result as <code>gallery.json</code>. Save it over
+<code>data/gallery.json</code>.</p>
+<p><label>TMDB API Read Access Token<br>
+<input id="token" type="password" size="50" autocomplete="off"></label><br>
+<small>Free at themoviedb.org → Settings → API. Used only for requests to TMDB; not stored.</small></p>
+<p><button id="start">Start</button> <a id="download" hidden download="gallery.json">Download gallery.json</a></p>
+<progress id="bar" value="0" max="1"></progress>
+<p id="status">Idle.</p>
+<pre id="log" hidden></pre>
+
+<script src="../vendor/face-api/face-api.js"></script>
+<script type="module">
+import { buildGallery } from '../js/gallery-builder.js';
+
+const $ = (id) => document.getElementById(id);
+
+async function run() {
+  $('start').disabled = true;
+  try {
+    const gallery = await buildGallery({
+      peopleUrl: '../data/people.json',
+      modelsUrl: '../models',
+      token: $('token').value.trim(),
+      onProgress(p) {
+        if (p.stage === 'models') $('status').textContent = 'Loading models…';
+        if (p.stage === 'faces') {
+          $('bar').value = p.done / p.total;
+          $('status').textContent = `${p.done}/${p.total}: ${p.title}`;
+        }
+        window.__progress = p;
+      },
+    });
+    $('bar').value = 1;
+    $('status').textContent = `Done: ${gallery.people.length} people, ${gallery.skipped.length} skipped.`;
+    $('log').hidden = false;
+    $('log').textContent = gallery.skipped.map((s) => `${s.title}: ${s.reason}`).join('\n') || 'Nothing skipped.';
+    const blob = new Blob([JSON.stringify(gallery)], { type: 'application/json' });
+    $('download').href = URL.createObjectURL(blob);
+    $('download').hidden = false;
+    window.__gallery = gallery; // read by scripts/build-gallery.mjs
+  } catch (err) {
+    $('status').textContent = `Failed: ${err.message}`;
+    window.__error = err.message;
+    $('start').disabled = false;
+  }
+}
+
+$('start').addEventListener('click', run);
+</script>
+</body>
+</html>

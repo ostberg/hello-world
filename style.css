@@ -1,0 +1,66 @@
+:root {
+  --bg: #f6f4ef; --card: #fff; --ink: #1c1b19; --muted: #6b675f; --line: #ddd8cc; --accent: #b4441f;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #171614; --card: #22201d; --ink: #f1eee7; --muted: #a39e93; --line: #3a3732; --accent: #f08a5d; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1rem 3rem; }
+h1 { font: 700 2.4rem/1.1 Georgia, "Times New Roman", serif; margin: 0 0 .4rem; letter-spacing: -.01em; }
+h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 2rem 0 .75rem; }
+.lede { color: var(--muted); margin: 0 0 1.5rem; }
+a { color: var(--accent); }
+
+.drop { display: flex; flex-direction: column; align-items: center; gap: .25rem; text-align: center;
+  padding: 2rem 1rem; background: var(--card); border: 2px dashed var(--line); border-radius: 14px; cursor: pointer; }
+.drop:hover, .drop.over, .drop:focus-within { border-color: var(--accent); }
+.drop strong { font-size: 1.1rem; }
+.drop span { color: var(--muted); font-size: .9rem; }
+.drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+
+.filters { border: 0; padding: 0; margin: 1rem 0 0; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.filters legend { float: left; margin-right: .5rem; color: var(--muted); font-size: .85rem; padding: 0; }
+.filters label { font-size: .85rem; padding: .25rem .7rem; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--card); cursor: pointer; user-select: none; }
+.filters input { position: absolute; opacity: 0; }
+.filters label:has(input:checked) { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.filters label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.status { min-height: 1.5rem; color: var(--muted); margin: 1rem 0; }
+.status.error { color: var(--accent); }
+
+.result { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem; }
+.headline { font: 600 1.25rem/1.3 Georgia, serif; text-align: center; margin: .25rem 0 1.25rem; text-wrap: balance; }
+.pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: center; }
+figure { margin: 0; text-align: center; min-width: 0; }
+figure canvas { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; background: var(--line); display: block; }
+figcaption { margin-top: .5rem; font-weight: 600; }
+.score { text-align: center; }
+.score span { display: block; font: 700 2rem/1 Georgia, serif; color: var(--accent); font-variant-numeric: tabular-nums; }
+.score small { color: var(--muted); font-size: .75rem; }
+.meta { text-align: center; color: var(--muted); font-size: .9rem; margin: 1rem 0 0; }
+
+.others { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .9rem; }
+.others li { text-align: center; font-size: .85rem; min-width: 0; }
+.others canvas { width: 100%; height: auto; aspect-ratio: 1; border-radius: 10px; background: var(--line); display: block; margin-bottom: .35rem; }
+.others b { display: block; overflow-wrap: anywhere; }
+.others span { color: var(--muted); }
+
+footer { margin-top: 2rem; color: var(--muted); font-size: .8rem; }
+@media (max-width: 30rem) { .pair { gap: .5rem; } .score span { font-size: 1.4rem; } }
+
+.tabs { display: flex; gap: .4rem; margin: 0 0 1rem; border-bottom: 1px solid var(--line); }
+.tabs button { font: inherit; font-weight: 600; color: var(--muted); background: none; border: 0;
+  border-bottom: 3px solid transparent; padding: .6rem .9rem; margin-bottom: -1px; cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.hint { color: var(--muted); margin: 0 0 1rem; }
+.slot { display: block; text-align: center; cursor: pointer; min-width: 0; font-weight: 600; }
+.slot input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.slot canvas { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; display: block; margin-bottom: .5rem;
+  background: var(--bg); border: 2px dashed var(--line); }
+.slot.filled canvas { border-style: solid; border-color: transparent; }
+.slot:hover canvas, .slot.over canvas, .slot:focus-within canvas { border-color: var(--accent); border-style: dashed; }
+.slot span::after { content: " · choose"; color: var(--accent); font-weight: 400; }
+.slot.filled span::after { content: " · change"; }
