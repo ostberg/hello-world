@@ -55,10 +55,10 @@ Static web app, no backend, no build step, no runtime npm dependencies.
 | `js/face.js` | Shared pipeline: load models, photo to canvas (EXIF-aware, max 1024 px), largest face to 128-number descriptor, distance, score and compliment text. |
 | `vendor/face-api/face-api.js` | Vendored `@vladmandic/face-api` 1.7.15 browser bundle (MIT, includes TensorFlow.js). sha256 `0160f7af3a8c78cece45c7ecc765383bad74becfd438bb787cdd627b2d6f2cf6`. |
 | `models/` | Vendored weights from the same package: `ssd_mobilenetv1` (detector), `face_landmark_68`, `face_recognition`. |
-| `data/people.json` | Curated names by category, plus `_filters` (`bornAfter`, `photosPerPerson`). Hand-edited. |
-| `data/gallery.json` | **Generated.** Per person: name, category, birth year, TMDB page, and up to 3 photos each with TMDB image path, face box and descriptor. |
+| `data/people.json` | Curated names by category, plus `_filters` (`bornAfter`, `photosPerPerson`, `sources`). Hand-edited. |
+| `data/gallery.json` | **Generated.** Per person: name, category, birth year, profile page, and up to 3 photos each with image URL, face box, descriptor and (Wikipedia) credit link. |
 | `js/gallery-builder.js`, `tools/build-gallery.html` | Gallery builder; runs in any browser. |
-| `scripts/build-gallery.mjs` | Drives the builder page in headless Chromium (Playwright) and writes `data/gallery.json`. |
+| `scripts/build-gallery.mjs` | Drives the builder page in headless Chromium (Playwright), optionally in parallel (`WORKERS`), and writes `data/gallery.json`. `PEOPLE=<file>` substitutes a small list for trial runs. |
 | `scripts/serve.mjs` | Dependency-free static server bound to localhost (`npm start`). |
 
 Matching: Euclidean distance between descriptors. A gallery person's distance
@@ -78,18 +78,32 @@ people about 0.7 to 1.0.
 - **Gallery and query share one pipeline (`js/face.js`)**, and the gallery is
   built in a browser, so embeddings are always comparable. If the model or the
   preprocessing changes, rebuild the gallery.
-- **TMDB is the photo source.** It has current people, consistent headshots,
-  several photos per person, and birth dates for the age filter. Tried and
-  rejected: Wikipedia/Wikimedia (image host refuses automated downloads from
-  cloud IPs without bot contact details; also one photo per person); CelebA
-  (faces have no names); LFW and VGGFace2 (dated, low resolution; VGGFace2
-  withdrawn). TMDB is weaker on athletes and executives; those are skipped
-  and listed by the build.
+- **Two photo sources, TMDB and English Wikipedia, cross-checked.** TMDB has
+  current entertainers, several consistent headshots each, and birth dates.
+  Wikipedia covers athletes, executives and politicians that TMDB lacks, and
+  its article title identifies the right person more reliably than a TMDB
+  name search. `_filters.sources` in `data/people.json` sets which source is
+  trusted first per category. The first face found defines the person; photos
+  from the other source are kept only if their descriptor is within 0.6 of
+  it, which removes namesakes and group shots. Rejected: CelebA (faces have
+  no names); LFW and VGGFace2 (dated, low resolution; VGGFace2 withdrawn).
+- **Wikimedia access rules learned the hard way (Dec 2026):** scripts must
+  send a User-Agent containing a contact (URL or email); without one the
+  image hosts answer 429 "does not comply with our robot policy" and, from a
+  shared cloud address, the Action API answers 429 "too many requests". With
+  the contact, all endpoints work. Refusals come without CORS headers, so a
+  browser sees them as "Failed to fetch"; the builder retries those. Summary
+  lookups use `/api/rest_v1/page/summary/<title>`; thumbnails are served from
+  `thumb.wikimedia.org` in standard widths (330, 500, ...). The owner approved
+  sending the repo URL as the contact; it is read from `package.json`
+  `homepage` and sent to Wikimedia hosts only. A normal browser running
+  `tools/build-gallery.html` needs no special identification.
 - **Curated name list rather than "most popular on TMDB".** Keeps categories
   beyond film and lets the owner control who is in. Name lookup takes the most
   popular exact-name match.
-- **Photos are hot-linked from `image.tmdb.org`, not stored in the repo.** Only
-  descriptors and image paths are committed.
+- **Photos are hot-linked from TMDB and Wikimedia, not stored in the repo.**
+  Only descriptors and image URLs are committed. Wikipedia photos carry a
+  `credit` link to the Commons file page for attribution.
 - **Flattering score:** `resemblance = 100 * clamp(1.25 - 0.75 * distance)`.
   It is a presentation scale, not a probability. Compliments never mention
   specific features, because the model does not say which features match.
@@ -99,7 +113,7 @@ people about 0.7 to 1.0.
 
 - User photos are processed locally and never uploaded or stored.
 - At runtime the only third-party requests are for matched celebrity images
-  from `image.tmdb.org` (sent with `no-referrer`).
+  from `image.tmdb.org` and Wikimedia (sent with `no-referrer`).
 - The TMDB token is needed only to build the gallery. It is typed into the
   builder page or passed as the `TMDB_TOKEN` environment variable; it is never
   stored or committed.

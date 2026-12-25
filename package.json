@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Find the famous person you most resemble. Runs entirely in the browser.",
+  "homepage": "https://github.com/ostberg/hello-world",
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs",

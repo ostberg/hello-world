@@ -35,28 +35,37 @@ work, because browsers block module scripts and `fetch` on `file://`.
 
 "Compare two photos" works out of the box. "Famous look-alike" needs
 `data/gallery.json`, which is built from `data/people.json` (names grouped by
-category, plus a `bornAfter` filter) using photos from
-[TMDB](https://www.themoviedb.org/).
+category, plus filters) using photos from [TMDB](https://www.themoviedb.org/)
+and English Wikipedia.
 
-You need a free TMDB account and its **API Read Access Token**
-(themoviedb.org → Settings → API). Keep it out of the repo. Then either:
+For TMDB you need a free account and its **API Read Access Token**
+(themoviedb.org → Settings → API). Keep it out of the repo. Without a token
+the build uses Wikipedia only. Then either:
 
 - **In a browser:** `npm start`, open
   <http://localhost:8080/tools/build-gallery.html>, paste the token, press
   Start, and save the downloaded file as `data/gallery.json`.
 - **Headless:** `TMDB_TOKEN=<token> npm run build:gallery` (needs Playwright:
-  `npm i -D playwright && npx playwright install chromium`).
+  `npm i -D playwright && npx playwright install chromium`). Add `WORKERS=4`
+  on a machine without a GPU.
 
-Both need internet access to `api.themoviedb.org` and `image.tmdb.org`, and
-take a few minutes. People TMDB has no usable photo for are skipped and listed
-at the end.
+Both need internet access to `api.themoviedb.org`, `image.tmdb.org`,
+`en.wikipedia.org`, `upload.wikimedia.org` and `thumb.wikimedia.org`. A full
+build takes from a few minutes (with a GPU) to about 40 minutes. People with
+no usable photo are skipped and listed at the end, with the reason.
+
+The headless build identifies itself to Wikimedia with the `homepage` URL in
+`package.json`, as Wikimedia's robot policy requires. Update it if the repo
+moves.
 
 ## Credits and licences
 
 - Face models and library: [@vladmandic/face-api](https://github.com/vladmandic/face-api)
   1.7.15, MIT (see `vendor/face-api/LICENSE`).
-- Celebrity photos and data: TMDB, under its non-commercial API terms. Photos
-  are not stored in this repo; they load from TMDB when shown. This product
-  uses the TMDB API but is not endorsed or certified by TMDB.
+- Celebrity photos and data: TMDB, under its non-commercial API terms, and
+  Wikipedia / Wikimedia Commons (freely licensed; each result links to the
+  photo's credit page). Photos are not stored in this repo; they load from
+  those sites when shown. This product uses the TMDB API but is not endorsed
+  or certified by TMDB.
 
 This is an entertainment app. See `CLAUDE.md` for design decisions and limits.

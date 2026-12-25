@@ -8,7 +8,6 @@ const $ = (id) => document.getElementById(id);
 const RUNNERS_UP = 6;
 
 let gallery = [];
-let imageBase = '';
 let lastQuery = null; // { descriptor, canvas, box, faces }
 
 function setStatus(text, isError = false) {
@@ -38,7 +37,7 @@ function drawPerson(target, person, photo) {
       width: w * img.naturalWidth, height: h * img.naturalHeight,
     });
   };
-  img.src = imageBase + photo.image;
+  img.src = photo.image;
   target.setAttribute('role', 'img');
   target.setAttribute('aria-label', person.name);
 }
@@ -92,7 +91,8 @@ function render() {
   }
   $('headline').textContent = lastQuery.line;
   $('top-meta').replaceChildren(
-    `${top.person.category} · `, link(top.person.page, 'profile and photo on TMDB'),
+    `${top.person.category} · `, link(top.person.page, 'about'),
+    ' · ', link(top.photo.credit || top.person.page, 'photo credit'),
   );
 
   $('others').replaceChildren(...rest.slice(0, RUNNERS_UP).map(({ person, photo, dist }) => {
@@ -234,7 +234,6 @@ async function init() {
     if (!res.ok) throw new Error('The famous-faces gallery has not been built yet (see README). Comparing two photos works already.');
     const data = await res.json();
     gallery = data.people;
-    imageBase = data.imageBase || '';
     if (!gallery.length) throw new Error('data/gallery.json has no people in it.');
     buildFilters();
     wireDrop($('drop'), $('file'), handleFile);
